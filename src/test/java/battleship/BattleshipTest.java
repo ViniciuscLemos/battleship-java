@@ -25,6 +25,7 @@ public class BattleshipTest {
         testFleetRejectsRepeatedShot();
         testFleetRandomPlacementIsValid();
         testCpuNeverRepeatsAndWins();
+        testCpuFollowsTheLineOfItsHits();
         testEasyCpuShootsEveryCellOnce();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
@@ -202,6 +203,24 @@ public class BattleshipTest {
             }
         }
         assertTrue("CPU wins 30 games without repeating", true);
+    }
+
+    static void testCpuFollowsTheLineOfItsHits() {
+        // over 300 matches the normal CPU needs fewer shots than it did when it tried the
+        // four sides of every hit (about 67 on average then)
+        long total = 0;
+        for (long seed = 500; seed < 800; seed++) {
+            java.util.Random rng = new java.util.Random(seed);
+            Fleet f = new Fleet(new Board(), classicShips());
+            f.placeAllRandom(rng);
+            battleship.cpu.HuntTargetStrategy cpu = new battleship.cpu.HuntTargetStrategy(rng);
+            while (!f.allSunk()) {
+                int[] t = cpu.chooseTarget();
+                cpu.registerResult(t[0], t[1], f.receiveShot(t[0], t[1]));
+                total++;
+            }
+        }
+        assertTrue("normal CPU averages under 64 shots (" + total / 300.0 + ")", total / 300.0 < 64);
     }
 
     static void testEasyCpuShootsEveryCellOnce() {

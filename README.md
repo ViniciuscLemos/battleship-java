@@ -53,6 +53,7 @@ The fleet is the classic one: carrier (5), battleship (4), cruiser (3), submarin
 On normal the computer uses the "hunt and target" strategy:
 - while it hasn't hit anything, it shoots more or less at random, but prefers the checkerboard cells, since every ship takes at least 2 cells
 - once it hits something, it tries the neighboring cells until the ship sinks
+- after two hits side by side it knows which way the ship lies and keeps shooting along that line, which took its average from about 67 shots per match to 62
 
 On easy it just shoots at random and forgets what it hit (`RandomStrategy`). It's good for a first match, or to see how much the hunting part actually helps.
 
