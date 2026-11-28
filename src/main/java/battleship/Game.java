@@ -33,6 +33,8 @@ public class Game {
     private int playerShots, playerHits, cpuShots, cpuHits;
     // hits in a row; a miss resets the current one
     private int playerStreak, playerBestStreak, cpuStreak, cpuBestStreak;
+    // a lost match can be ended early instead of only by closing the program
+    private boolean gaveUp;
 
     public Game(Scanner sc, Random rng, CpuStrategy cpuStrategy) {
         this.sc          = sc;
@@ -48,7 +50,7 @@ public class Game {
         cpuFleet    = new Fleet(cpuBoard,    buildShips());
     }
 
-    /** Plays one match. Returns {@code true} if the player won. */
+    /** Plays one match. Returns {@code true} if the player won (giving up counts as a loss). */
     public boolean run() {
         System.out.println("=== BATTLESHIP ===");
         setupPlayerFleet();
@@ -114,6 +116,13 @@ public class Game {
         boolean showBoards = true;
 
         while (true) {
+            if (gaveUp) {
+                System.out.println("\n*** You gave up. ***");
+                System.out.println();
+                BoardPrinter.printSingle("WHERE THE ENEMY SHIPS WERE", cpuBoard, true);
+                log.add("End: player gave up");
+                break;
+            }
             if (cpuFleet.allSunk()) {
                 printStatus();
                 System.out.println("\n*** VICTORY! You sank the whole enemy fleet. ***");
@@ -159,7 +168,7 @@ public class Game {
      */
     private boolean doPlayerTurn() {
         System.out.println("\n--- Your turn ---");
-        System.out.println("Type the coordinate to shoot (e.g. B7), or: 2/log) Show log   3/board) Show your board");
+        System.out.println("Type the coordinate to shoot (e.g. B7), or: 2/log) Show log   3/board) Show your board   quit) Give up");
         System.out.print("> ");
         String opt = sc.nextLine().trim();
         // the words work too, nobody remembers which number was the log
@@ -167,6 +176,13 @@ public class Game {
 
         if ("2".equals(opt) || "log".equals(word))   { log.printTail(10);                                         return false; }
         if ("3".equals(opt) || "board".equals(word)) { BoardPrinter.printSingle("YOUR BOARD", playerBoard, true); return false; }
+        if ("quit".equals(word) || "q".equals(word)) {
+            // asks first: a stray q while typing a coordinate shouldn't end the match
+            System.out.print("Give up this match? (y/N): ");
+            String sure = sc.nextLine().trim().toLowerCase(Locale.ROOT);
+            gaveUp = sure.equals("y") || sure.equals("yes");
+            return false;
+        }
 
         // you can shoot by typing the coordinate right away; the "1" from the old menu still works
         int[] rc = CoordParser.parse(opt);

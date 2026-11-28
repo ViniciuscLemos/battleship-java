@@ -27,6 +27,7 @@ public class BattleshipTest {
         testCpuNeverRepeatsAndWins();
         testCpuFollowsTheLineOfItsHits();
         testEasyCpuShootsEveryCellOnce();
+        testGivingUp();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -242,6 +243,28 @@ public class BattleshipTest {
             new Ship("Carrier", 5), new Ship("Battleship", 4),
             new Ship("Cruiser", 3), new Ship("Submarine", 3), new Ship("Destroyer", 2)
         };
+    }
+
+    static void testGivingUp() {
+        // random fleet, "quit" but then no, "quit" and yes, no to the log
+        String typed = "\nquit\nn\nquit\ny\n\n";
+        java.io.PrintStream before = System.out;
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        boolean won;
+        try {
+            System.setOut(new java.io.PrintStream(out, true, java.nio.charset.StandardCharsets.UTF_8));
+            java.util.Random rng = new java.util.Random(7);
+            won = new Game(new java.util.Scanner(typed), rng, new battleship.cpu.HuntTargetStrategy(rng)).run();
+        } finally {
+            System.setOut(before);
+        }
+        String text = out.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals("giving up is a loss", false, won);
+        assertEquals("says so", true, text.contains("You gave up."));
+        assertEquals("shows where the enemy was", true, text.contains("WHERE THE ENEMY SHIPS WERE"));
+        // the first quit was answered with no, so the confirmation shows up twice and no shot was fired
+        assertEquals("asks every time", 2, text.split("Give up this match", -1).length - 1);
+        assertEquals("no shot fired", true, text.contains("You:  0 shots"));
     }
 
     static void assertEquals(String label, Object expected, Object actual) {
