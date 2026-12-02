@@ -28,13 +28,21 @@ public class Main {
         Random rng = new Random(seed);
 
         int wins = 0, losses = 0;
+        // the fewest shots it took to win, while the program is open
+        Integer best = null;
         try {
             System.out.print("Difficulty: 1) Easy  2) Normal (default 2): ");
             boolean easy = sc.nextLine().trim().equals("1");
             do {
                 CpuStrategy cpu = easy ? new RandomStrategy(rng) : new HuntTargetStrategy(rng);
-                if (new Game(sc, rng, cpu).run()) wins++;
-                else losses++;
+                Game game = new Game(sc, rng, cpu);
+                if (game.run()) {
+                    wins++;
+                    System.out.println(bestLine(best, game.playerShots()));
+                    if (best == null || game.playerShots() < best) best = game.playerShots();
+                } else {
+                    losses++;
+                }
                 System.out.printf("%nScore: you %d x %d CPU%n", wins, losses);
                 System.out.print("Play again? (y/N): ");
             } while (yes(sc.nextLine()));
@@ -44,6 +52,13 @@ public class Main {
         } finally {
             sc.close();
         }
+    }
+
+    /** What to say after a win, compared with the best one so far (null before the first). */
+    static String bestLine(Integer best, int shots) {
+        if (best == null) return "Won in " + shots + " shots.";
+        if (shots < best) return "Won in " + shots + " shots, a new best (it was " + best + ").";
+        return "Won in " + shots + " shots. Best this session: " + best + ".";
     }
 
     private static boolean yes(String answer) {

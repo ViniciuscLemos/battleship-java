@@ -28,6 +28,7 @@ public class BattleshipTest {
         testCpuFollowsTheLineOfItsHits();
         testEasyCpuShootsEveryCellOnce();
         testGivingUp();
+        testBestWinOfTheSession();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -243,6 +244,12 @@ public class BattleshipTest {
             new Ship("Carrier", 5), new Ship("Battleship", 4),
             new Ship("Cruiser", 3), new Ship("Submarine", 3), new Ship("Destroyer", 2)
         };
+    }
+
+    static void testBestWinOfTheSession() {
+        assertEquals("first win", "Won in 60 shots.", Main.bestLine(null, 60));
+        assertEquals("better", "Won in 52 shots, a new best (it was 60).", Main.bestLine(60, 52));
+        assertEquals("worse", "Won in 70 shots. Best this session: 52.", Main.bestLine(52, 70));
     }
 
     static void testGivingUp() {

@@ -50,6 +50,11 @@ public class Game {
         cpuFleet    = new Fleet(cpuBoard,    buildShips());
     }
 
+    /** How many shots the player fired, for the best win of the session. */
+    public int playerShots() {
+        return playerShots;
+    }
+
     /** Plays one match. Returns {@code true} if the player won (giving up counts as a loss). */
     public boolean run() {
         System.out.println("=== BATTLESHIP ===");
