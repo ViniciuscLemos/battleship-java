@@ -2,6 +2,7 @@ package battleship;
 
 import battleship.cpu.CpuStrategy;
 import battleship.cpu.HuntTargetStrategy;
+import battleship.cpu.ProbabilityStrategy;
 import battleship.cpu.RandomStrategy;
 
 import java.util.Locale;
@@ -31,10 +32,14 @@ public class Main {
         // the fewest shots it took to win, while the program is open
         Integer best = null;
         try {
-            System.out.print("Difficulty: 1) Easy  2) Normal (default 2): ");
-            boolean easy = sc.nextLine().trim().equals("1");
+            System.out.print("Difficulty: 1) Easy  2) Normal  3) Hard (default 2): ");
+            String level = sc.nextLine().trim();
             do {
-                CpuStrategy cpu = easy ? new RandomStrategy(rng) : new HuntTargetStrategy(rng);
+                CpuStrategy cpu = switch (level) {
+                    case "1" -> new RandomStrategy(rng);
+                    case "3" -> new ProbabilityStrategy(rng);
+                    default -> new HuntTargetStrategy(rng);
+                };
                 Game game = new Game(sc, rng, cpu);
                 if (game.run()) {
                     wins++;

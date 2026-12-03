@@ -30,7 +30,7 @@ java -cp out battleship.BattleshipTest
 
 ## How to play
 
-At the start it asks for a seed. If you leave it empty, the match is random (and it shows the seed it picked, so you can replay it); if you type a number, you can replay the same match later. Then it asks the difficulty (easy or normal, more on that below). Then you choose if you want to place the ships yourself or let it place them for you. Placing them yourself, `A1 H` puts a ship at A1 going right in one line (`A1` alone asks the direction after).
+At the start it asks for a seed. If you leave it empty, the match is random (and it shows the seed it picked, so you can replay it); if you type a number, you can replay the same match later. Then it asks the difficulty (easy, normal or hard, more on that below). Then you choose if you want to place the ships yourself or let it place them for you. Placing them yourself, `A1 H` puts a ship at A1 going right in one line (`A1` alone asks the direction after).
 
 On your turn just type the coordinate, like `B7` (or `7B`), and it shoots. You can also see the match log or your board (`log`, `board`, or 2 and 3), or give up with `quit`, which asks first and then shows where the enemy ships were. Under the boards it lists the enemy ships still afloat, so you know if it's worth chasing that last cell or not. If you lose, it shows where the enemy ships were. At the end it shows how many shots each side fired, the hit rate and the longest run of hits in a row, and asks if you want another match (it keeps the score while the program is open, and after a win says if it was your best: the fewest shots so far).
 
@@ -55,6 +55,8 @@ On normal the computer uses the "hunt and target" strategy:
 - once it hits something, it tries the neighboring cells until the ship sinks
 - after two hits side by side it knows which way the ship lies and keeps shooting along that line, which took its average from about 67 shots per match to 62
 
+On hard (`ProbabilityStrategy`) it keeps a map of where the ships still afloat could be. Before every shot it counts, for each cell, in how many ways those ships fit over it without touching a miss or a sunk ship, and shoots the cell with the most. Once it hits something, only the ways that pass over that hit count. It never gets told which ship sank, so it guesses the size from the run of hits that ended on the sinking shot. Over the same 300 matches the test plays, it needs about 49 shots on average, against 62 on normal.
+
 On easy it just shoots at random and forgets what it hit (`RandomStrategy`). It's good for a first match, or to see how much the hunting part actually helps.
 
 ## Structure
@@ -64,7 +66,7 @@ src/main/java/battleship/
   Main.java, Game.java
   model/    Board, Ship, Fleet, ShotResult
   engine/   CoordParser, GameLog
-  cpu/      CpuStrategy, HuntTargetStrategy, RandomStrategy
+  cpu/      CpuStrategy, HuntTargetStrategy, RandomStrategy, ProbabilityStrategy
   ui/       BoardPrinter
 ```
 

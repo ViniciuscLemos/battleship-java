@@ -27,6 +27,7 @@ public class BattleshipTest {
         testCpuNeverRepeatsAndWins();
         testCpuFollowsTheLineOfItsHits();
         testEasyCpuShootsEveryCellOnce();
+        testHardCpu();
         testGivingUp();
         testBestWinOfTheSession();
 
@@ -223,6 +224,30 @@ public class BattleshipTest {
             }
         }
         assertTrue("normal CPU averages under 64 shots (" + total / 300.0 + ")", total / 300.0 < 64);
+    }
+
+    static void testHardCpu() {
+        // the same 300 matches as the normal CPU above; it has to win them all without
+        // repeating a cell, and take clearly fewer shots
+        long total = 0;
+        for (long seed = 500; seed < 800; seed++) {
+            java.util.Random rng = new java.util.Random(seed);
+            Fleet f = new Fleet(new Board(), classicShips());
+            f.placeAllRandom(rng);
+            battleship.cpu.ProbabilityStrategy cpu = new battleship.cpu.ProbabilityStrategy(rng);
+            boolean[][] seen = new boolean[Board.SIZE][Board.SIZE];
+            while (!f.allSunk()) {
+                int[] t = cpu.chooseTarget();
+                if (t == null || seen[t[0]][t[1]]) {
+                    assertTrue("hard CPU repeated or gave up (seed " + seed + ")", false);
+                    return;
+                }
+                seen[t[0]][t[1]] = true;
+                cpu.registerResult(t[0], t[1], f.receiveShot(t[0], t[1]));
+                total++;
+            }
+        }
+        assertTrue("hard CPU averages under 52 shots (" + total / 300.0 + ")", total / 300.0 < 52);
     }
 
     static void testEasyCpuShootsEveryCellOnce() {
