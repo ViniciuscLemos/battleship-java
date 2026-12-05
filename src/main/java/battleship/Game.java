@@ -1,6 +1,7 @@
 package battleship;
 
 import battleship.cpu.CpuStrategy;
+import battleship.cpu.ProbabilityStrategy;
 import battleship.engine.CoordParser;
 import battleship.engine.GameLog;
 import battleship.model.*;
@@ -35,6 +36,9 @@ public class Game {
     private int playerStreak, playerBestStreak, cpuStreak, cpuBestStreak;
     // a lost match can be ended early instead of only by closing the program
     private boolean gaveUp;
+    // the hard CPU's way of thinking, but looking at the player's shots, for the hint
+    private final ProbabilityStrategy advisor = new ProbabilityStrategy(new Random(0));
+    private int hints;
 
     public Game(Scanner sc, Random rng, CpuStrategy cpuStrategy) {
         this.sc          = sc;
@@ -173,7 +177,7 @@ public class Game {
      */
     private boolean doPlayerTurn() {
         System.out.println("\n--- Your turn ---");
-        System.out.println("Type the coordinate to shoot (e.g. B7), or: 2/log) Show log   3/board) Show your board   quit) Give up");
+        System.out.println("Type the coordinate to shoot (e.g. B7), or: 2/log) Show log   3/board) Show your board   4/hint) Best cell   quit) Give up");
         System.out.print("> ");
         String opt = sc.nextLine().trim();
         // the words work too, nobody remembers which number was the log
@@ -181,6 +185,13 @@ public class Game {
 
         if ("2".equals(opt) || "log".equals(word))   { log.printTail(10);                                         return false; }
         if ("3".equals(opt) || "board".equals(word)) { BoardPrinter.printSingle("YOUR BOARD", playerBoard, true); return false; }
+        if ("4".equals(opt) || "hint".equals(word)) {
+            int[] cell = advisor.suggest();
+            hints++;
+            System.out.println("Hint: try " + CoordParser.format(cell[0], cell[1])
+                    + " (the cell the ships still afloat can cover in the most ways)");
+            return false;
+        }
         if ("quit".equals(word) || "q".equals(word)) {
             // asks first: a stray q while typing a coordinate shouldn't end the match
             System.out.print("Give up this match? (y/N): ");
@@ -202,6 +213,7 @@ public class Game {
         }
 
         ShotResult result = cpuFleet.receiveShot(rc[0], rc[1]);
+        advisor.registerResult(rc[0], rc[1], result);
         playerShotsBoard.set(rc[0], rc[1],
                 result == ShotResult.MISS ? Board.Cell.MISS : Board.Cell.HIT);
         playerShots++;
@@ -258,6 +270,7 @@ public class Game {
                 playerShots, playerHits, percent(playerHits, playerShots), playerBestStreak);
         System.out.printf("CPU:  %d shots, %d hits (%s), best streak %d%n",
                 cpuShots, cpuHits, percent(cpuHits, cpuShots), cpuBestStreak);
+        if (hints > 0) System.out.println("Hints used: " + hints);
     }
 
     private static String percent(int part, int total) {

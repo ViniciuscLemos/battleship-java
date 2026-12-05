@@ -29,6 +29,7 @@ public class BattleshipTest {
         testEasyCpuShootsEveryCellOnce();
         testHardCpu();
         testGivingUp();
+        testHint();
         testBestWinOfTheSession();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
@@ -275,6 +276,32 @@ public class BattleshipTest {
         assertEquals("first win", "Won in 60 shots.", Main.bestLine(null, 60));
         assertEquals("better", "Won in 52 shots, a new best (it was 60).", Main.bestLine(60, 52));
         assertEquals("worse", "Won in 70 shots. Best this session: 52.", Main.bestLine(52, 70));
+    }
+
+    static void testHint() {
+        battleship.cpu.ProbabilityStrategy advisor = new battleship.cpu.ProbabilityStrategy(new java.util.Random(1));
+        int[] first = advisor.suggest();
+        assertArrayEquals("same board, same hint", first, advisor.suggest());
+        // after a hit, the hint is one of the cells right next to it
+        advisor.registerResult(4, 4, battleship.model.ShotResult.HIT);
+        int[] next = advisor.suggest();
+        assertEquals("hint next to the hit", 1, Math.abs(next[0] - 4) + Math.abs(next[1] - 4));
+
+        // in a match: asking doesn't use the turn, and the stats say how many were asked
+        String typed = "\nhint\n4\nquit\ny\n\n";
+        java.io.PrintStream before = System.out;
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try {
+            System.setOut(new java.io.PrintStream(out, true, java.nio.charset.StandardCharsets.UTF_8));
+            java.util.Random rng = new java.util.Random(7);
+            new Game(new java.util.Scanner(typed), rng, new battleship.cpu.HuntTargetStrategy(rng)).run();
+        } finally {
+            System.setOut(before);
+        }
+        String text = out.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals("hint shown twice", 2, text.split("Hint: try ", -1).length - 1);
+        assertEquals("no shot fired", true, text.contains("You:  0 shots"));
+        assertEquals("counted", true, text.contains("Hints used: 2"));
     }
 
     static void testGivingUp() {

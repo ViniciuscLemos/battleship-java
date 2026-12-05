@@ -34,6 +34,21 @@ public class ProbabilityStrategy implements CpuStrategy {
 
     @Override
     public int[] chooseTarget() {
+        List<int[]> best = bestCells();
+        // ties are common at the start; picking one at random keeps it from opening the same way every match
+        return best.isEmpty() ? null : best.get(rng.nextInt(best.size()));
+    }
+
+    /**
+     * The best cell without the random pick among ties, so the same board always gets the same
+     * answer. It's what the player's hint uses, fed with the player's own shots.
+     */
+    public int[] suggest() {
+        List<int[]> best = bestCells();
+        return best.isEmpty() ? null : best.get(0);
+    }
+
+    private List<int[]> bestCells() {
         int[][] score = heat();
         List<int[]> best = new ArrayList<>();
         int top = -1;
@@ -47,8 +62,7 @@ public class ProbabilityStrategy implements CpuStrategy {
                 if (score[r][c] == top) best.add(new int[]{r, c});
             }
         }
-        // ties are common at the start; picking one at random keeps it from opening the same way every match
-        return best.isEmpty() ? null : best.get(rng.nextInt(best.size()));
+        return best;
     }
 
     /** How many placements of the remaining ships cover each cell. */
