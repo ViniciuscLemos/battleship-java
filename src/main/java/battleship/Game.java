@@ -39,6 +39,8 @@ public class Game {
     // the hard CPU's way of thinking, but looking at the player's shots, for the hint
     private final ProbabilityStrategy advisor = new ProbabilityStrategy(new Random(0));
     private int hints;
+    // how many shots the hard CPU takes on the enemy board, to compare at the end
+    private int hardCpuShots;
 
     public Game(Scanner sc, Random rng, CpuStrategy cpuStrategy) {
         this.sc          = sc;
@@ -64,6 +66,8 @@ public class Game {
         System.out.println("=== BATTLESHIP ===");
         setupPlayerFleet();
         cpuFleet.placeAllRandom(rng);
+        // played now, on a copy, so the number is ready for the stats at the end
+        hardCpuShots = shotsToSink(cpuFleet.freshCopy());
         playLoop();
         printStats();
         askShowLog();
@@ -271,6 +275,27 @@ public class Game {
         System.out.printf("CPU:  %d shots, %d hits (%s), best streak %d%n",
                 cpuShots, cpuHits, percent(cpuHits, cpuShots), cpuBestStreak);
         if (hints > 0) System.out.println("Hints used: " + hints);
+        if (cpuFleet.allSunk()) System.out.println(parLine(playerShots, hardCpuShots));
+    }
+
+    /** Lets the hard CPU play a fleet to the end, always with the same seed, and counts its shots. */
+    static int shotsToSink(Fleet fleet) {
+        ProbabilityStrategy hard = new ProbabilityStrategy(new Random(0));
+        int shots = 0;
+        while (!fleet.allSunk()) {
+            int[] t = hard.chooseTarget();
+            hard.registerResult(t[0], t[1], fleet.receiveShot(t[0], t[1]));
+            shots++;
+        }
+        return shots;
+    }
+
+    /** After a win: the shots compared with what the hard CPU needed on the very same board. */
+    static String parLine(int yours, int hard) {
+        String base = "The hard CPU needed " + hard + " shots on this board";
+        if (yours < hard) return base + ". You beat it by " + (hard - yours) + ".";
+        if (yours == hard) return base + ", same as you.";
+        return base + ", " + (yours - hard) + " fewer than you.";
     }
 
     private static String percent(int part, int total) {

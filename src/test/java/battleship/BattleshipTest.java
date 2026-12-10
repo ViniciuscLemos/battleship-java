@@ -31,6 +31,7 @@ public class BattleshipTest {
         testGivingUp();
         testHint();
         testBestWinOfTheSession();
+        testHardCpuOnTheSameBoard();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -276,6 +277,25 @@ public class BattleshipTest {
         assertEquals("first win", "Won in 60 shots.", Main.bestLine(null, 60));
         assertEquals("better", "Won in 52 shots, a new best (it was 60).", Main.bestLine(60, 52));
         assertEquals("worse", "Won in 70 shots. Best this session: 52.", Main.bestLine(52, 70));
+    }
+
+    static void testHardCpuOnTheSameBoard() {
+        Fleet real = new Fleet(new Board(), classicShips());
+        real.placeAllRandom(new java.util.Random(42));
+        Fleet copy = real.freshCopy();
+        int shots = Game.shotsToSink(copy);
+        assertTrue("the copy gets sunk", copy.allSunk());
+        assertTrue("the real fleet is untouched", real.shipsAlive() == 5);
+        assertTrue("17 to 100 shots (" + shots + ")", shots >= 17 && shots <= 100);
+        assertEquals("same board, same count", shots, Game.shotsToSink(real.freshCopy()));
+        boolean sameCells = true;
+        for (int r = 0; r < Board.SIZE; r++)
+            for (int col = 0; col < Board.SIZE; col++)
+                sameCells &= java.util.Objects.equals(real.shipNameAt(r, col), copy.shipNameAt(r, col));
+        assertTrue("every ship in the same cells", sameCells);
+        assertEquals("beat it", "The hard CPU needed 48 shots on this board. You beat it by 6.", Game.parLine(42, 48));
+        assertEquals("tie", "The hard CPU needed 48 shots on this board, same as you.", Game.parLine(48, 48));
+        assertEquals("behind", "The hard CPU needed 48 shots on this board, 12 fewer than you.", Game.parLine(60, 48));
     }
 
     static void testHint() {

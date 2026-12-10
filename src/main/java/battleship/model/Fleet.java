@@ -129,6 +129,24 @@ public class Fleet {
         return sb.toString();
     }
 
+    /**
+     * The same ships in the same cells, untouched: no shots, full HP. Lets something else
+     * play the board this fleet is on without spoiling the real match.
+     */
+    public Fleet freshCopy() {
+        Ship[] copies = new Ship[ships.length];
+        for (int i = 0; i < ships.length; i++) copies[i] = new Ship(ships[i].getName(), ships[i].getSize());
+        Fleet copy = new Fleet(new Board(), copies);
+        for (int r = 0; r < Board.SIZE; r++) {
+            for (int c = 0; c < Board.SIZE; c++) {
+                if (shipIndex[r][c] < 0) continue;
+                copy.shipIndex[r][c] = shipIndex[r][c];
+                copy.board.set(r, c, Board.Cell.SHIP);
+            }
+        }
+        return copy;
+    }
+
     /** Counts how many ships haven't been sunk yet. */
     public int shipsAlive() {
         int count = 0;
