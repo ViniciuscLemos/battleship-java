@@ -131,6 +131,7 @@ public class Game {
         while (true) {
             if (gaveUp) {
                 System.out.println("\n*** You gave up. ***");
+                System.out.println(closeLine(cpuFleet));
                 System.out.println();
                 BoardPrinter.printSingle("WHERE THE ENEMY SHIPS WERE", cpuBoard, true);
                 log.add("End: player gave up");
@@ -145,6 +146,7 @@ public class Game {
             if (playerFleet.allSunk()) {
                 printStatus();
                 System.out.println("\n*** DEFEAT. Your fleet was sunk. ***");
+                System.out.println(closeLine(cpuFleet));
                 // after losing you want to know where they were hiding
                 System.out.println();
                 BoardPrinter.printSingle("WHERE THE ENEMY SHIPS WERE", cpuBoard, true);
@@ -288,6 +290,12 @@ public class Game {
             shots++;
         }
         return shots;
+    }
+
+    /** After a loss: how many hits were still missing, and on which ships. */
+    static String closeLine(Fleet enemy) {
+        int left = enemy.cellsLeft();
+        return "You were " + left + (left == 1 ? " hit" : " hits") + " away from winning: " + enemy.leftToSink();
     }
 
     /** After a win: the shots compared with what the hard CPU needed on the very same board. */

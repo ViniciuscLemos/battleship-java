@@ -32,6 +32,7 @@ public class BattleshipTest {
         testHint();
         testBestWinOfTheSession();
         testHardCpuOnTheSameBoard();
+        testHowCloseALossWas();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -271,6 +272,24 @@ public class BattleshipTest {
             new Ship("Carrier", 5), new Ship("Battleship", 4),
             new Ship("Cruiser", 3), new Ship("Submarine", 3), new Ship("Destroyer", 2)
         };
+    }
+
+    static void testHowCloseALossWas() {
+        Fleet f = new Fleet(new Board(), new Ship[]{new Ship("Destroyer", 2), new Ship("Submarine", 3), new Ship("Patrol", 1)});
+        f.place(0, 0, 0, true);
+        f.place(1, 5, 5, true);
+        f.place(2, 9, 9, true);
+        assertEquals("nothing hit yet", 6, f.cellsLeft());
+        f.receiveShot(5, 5);
+        f.receiveShot(5, 6);
+        f.receiveShot(9, 9);
+        assertEquals("cells left", 3, f.cellsLeft());
+        assertEquals("sunk ships leave the list", "Destroyer (2 of 2 left), Submarine (1 of 3 left)", f.leftToSink());
+        assertEquals("the line", "You were 3 hits away from winning: Destroyer (2 of 2 left), Submarine (1 of 3 left)",
+                Game.closeLine(f));
+        f.receiveShot(0, 0);
+        f.receiveShot(0, 1);
+        assertEquals("one hit", "You were 1 hit away from winning: Submarine (1 of 3 left)", Game.closeLine(f));
     }
 
     static void testBestWinOfTheSession() {

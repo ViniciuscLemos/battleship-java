@@ -147,6 +147,27 @@ public class Fleet {
         return copy;
     }
 
+    /** Cells still to hit before the whole fleet goes down. */
+    public int cellsLeft() {
+        int left = 0;
+        for (Ship s : ships) left += s.getHp();
+        return left;
+    }
+
+    /**
+     * "Carrier (2 of 5 left), Destroyer (2 of 2 left)": the ships afloat with how much of
+     * each is still to hit, so after a loss you can see how close it was.
+     */
+    public String leftToSink() {
+        StringBuilder sb = new StringBuilder();
+        for (Ship s : ships) {
+            if (s.isSunk()) continue;
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(s.getName()).append(" (").append(s.getHp()).append(" of ").append(s.getSize()).append(" left)");
+        }
+        return sb.toString();
+    }
+
     /** Counts how many ships haven't been sunk yet. */
     public int shipsAlive() {
         int count = 0;
