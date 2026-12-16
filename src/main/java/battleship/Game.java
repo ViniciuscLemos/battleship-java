@@ -95,9 +95,17 @@ public class Game {
                 BoardPrinter.printSingle("YOUR BOARD", playerBoard, true);
                 System.out.printf("Placing: %s (size %d)%n", SHIP_NAMES[id], SHIP_SIZES[id]);
 
-                System.out.print("Starting coordinate (e.g. A1, or A1 H to give the direction too): ");
+                System.out.print("Starting coordinate (e.g. A1, or A1 H to give the direction too; auto places the rest): ");
+                String line = sc.nextLine().trim();
+                // the big ships are the ones worth thinking about; the small ones can go anywhere
+                if (line.equalsIgnoreCase("auto")) {
+                    playerFleet.placeRestRandom(rng, id);
+                    System.out.println("The other " + (SHIP_NAMES.length - id) + " ship(s) placed automatically.");
+                    log.add("Player placed the rest automatically, from the " + SHIP_NAMES[id]);
+                    return;
+                }
                 // "A1 H" in one line saves a question; the direction is the last word
-                String[] parts = sc.nextLine().trim().split("\s+");
+                String[] parts = line.split("\s+");
                 Boolean direction = parts.length > 1 ? CoordParser.parseDirection(parts[parts.length - 1]) : null;
                 String coord = direction == null ? String.join("", parts)
                                                  : String.join("", java.util.Arrays.copyOf(parts, parts.length - 1));

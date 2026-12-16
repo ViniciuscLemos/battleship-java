@@ -62,7 +62,15 @@ public class Fleet {
 
     /** Places the whole fleet at random valid positions. */
     public void placeAllRandom(Random rng) {
-        for (int id = 0; id < ships.length; id++) {
+        placeRestRandom(rng, 0);
+    }
+
+    /**
+     * Places the ships from {@code firstId} on at random, around the ones already on the
+     * board. Used when the player places a few by hand and leaves the rest to the game.
+     */
+    public void placeRestRandom(Random rng, int firstId) {
+        for (int id = firstId; id < ships.length; id++) {
             boolean placed = false;
             while (!placed) {
                 boolean horiz = rng.nextBoolean();

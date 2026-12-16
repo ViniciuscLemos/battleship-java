@@ -33,6 +33,7 @@ public class BattleshipTest {
         testBestWinOfTheSession();
         testHardCpuOnTheSameBoard();
         testHowCloseALossWas();
+        testAutoPlacesTheRest();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -363,6 +364,35 @@ public class BattleshipTest {
         // the first quit was answered with no, so the confirmation shows up twice and no shot was fired
         assertEquals("asks every time", 2, text.split("Give up this match", -1).length - 1);
         assertEquals("no shot fired", true, text.contains("You:  0 shots"));
+    }
+
+    static void testAutoPlacesTheRest() {
+        // the carrier by hand at A1 going right, then "auto" for the other four
+        Fleet f = new Fleet(new Board(), classicShips());
+        f.place(0, 0, 0, true);
+        f.placeRestRandom(new java.util.Random(3), 1);
+        int ships = 0;
+        for (int r = 0; r < Board.SIZE; r++)
+            for (int c = 0; c < Board.SIZE; c++)
+                if (f.shipNameAt(r, c) != null) ships++;
+        assertEquals("every ship on the board", 17, ships);
+        for (int c = 0; c < 5; c++) assertEquals("carrier stayed at A" + (c + 1), "Carrier", f.shipNameAt(0, c));
+
+        // and through the game: yes to placing by hand, the carrier, auto at the battleship, then give up
+        String typed = "y\nA1 H\nAUTO\nquit\ny\n\n";
+        java.io.PrintStream before = System.out;
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try {
+            System.setOut(new java.io.PrintStream(out, true, java.nio.charset.StandardCharsets.UTF_8));
+            java.util.Random rng = new java.util.Random(7);
+            new Game(new java.util.Scanner(typed), rng, new battleship.cpu.HuntTargetStrategy(rng)).run();
+        } finally {
+            System.setOut(before);
+        }
+        String text = out.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals("says how many", true, text.contains("The other 4 ship(s) placed automatically."));
+        assertEquals("no question after auto", 2, text.split("Placing: ", -1).length - 1);
+        assertEquals("the match went on", true, text.contains("You gave up."));
     }
 
     static void assertEquals(String label, Object expected, Object actual) {
