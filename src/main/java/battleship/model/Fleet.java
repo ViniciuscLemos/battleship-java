@@ -60,6 +60,20 @@ public class Fleet {
         }
     }
 
+    /**
+     * Takes the ship with index {@code shipId} off the board, so it can be placed again.
+     * Only meant for the placement phase, before any shot.
+     */
+    public void remove(int shipId) {
+        for (int r = 0; r < Board.SIZE; r++) {
+            for (int c = 0; c < Board.SIZE; c++) {
+                if (shipIndex[r][c] != shipId) continue;
+                shipIndex[r][c] = -1;
+                board.set(r, c, Board.Cell.EMPTY);
+            }
+        }
+    }
+
     /** Places the whole fleet at random valid positions. */
     public void placeAllRandom(Random rng) {
         placeRestRandom(rng, 0);

@@ -34,6 +34,7 @@ public class BattleshipTest {
         testHardCpuOnTheSameBoard();
         testHowCloseALossWas();
         testAutoPlacesTheRest();
+        testUndoPlacement();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -393,6 +394,36 @@ public class BattleshipTest {
         assertEquals("says how many", true, text.contains("The other 4 ship(s) placed automatically."));
         assertEquals("no question after auto", 2, text.split("Placing: ", -1).length - 1);
         assertEquals("the match went on", true, text.contains("You gave up."));
+    }
+
+    static void testUndoPlacement() {
+        Fleet f = new Fleet(new Board(), classicShips());
+        f.place(0, 0, 0, true);
+        f.place(1, 1, 0, true);
+        f.remove(1);
+        assertNull("battleship gone", f.shipNameAt(1, 0));
+        assertEquals("carrier stays", "Carrier", f.shipNameAt(0, 4));
+        assertTrue("row free again", f.canPlace(1, 0, 4, true));
+
+        // undo before anything is placed, carrier on row 1, battleship on row 2, undo, battleship
+        // going down from A3, auto, give up
+        String typed = "y\nundo\nA1 H\nA2 H\nundo\nA3 V\nauto\nquit\ny\n\n";
+        java.io.PrintStream before = System.out;
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try {
+            System.setOut(new java.io.PrintStream(out, true, java.nio.charset.StandardCharsets.UTF_8));
+            java.util.Random rng = new java.util.Random(7);
+            new Game(new java.util.Scanner(typed), rng, new battleship.cpu.HuntTargetStrategy(rng)).run();
+        } finally {
+            System.setOut(before);
+        }
+        String text = out.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue("nothing to undo at first", text.contains("No ship placed yet."));
+        assertTrue("says which one", text.contains("Took back the Battleship."));
+        assertTrue("offers it", text.contains("undo takes back the Carrier"));
+        // the cruiser is the one left to auto, so the battleship went in the second time
+        assertTrue("then the rest", text.contains("The other 3 ship(s) placed automatically."));
+        assertTrue("the match went on", text.contains("You gave up."));
     }
 
     static void assertEquals(String label, Object expected, Object actual) {

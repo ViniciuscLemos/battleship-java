@@ -88,15 +88,26 @@ public class Game {
     }
 
     private void placeManually() {
-        for (int id = 0; id < SHIP_NAMES.length; id++) {
+        int id = 0;
+        while (id < SHIP_NAMES.length) {
             boolean placed = false;
             while (!placed) {
                 System.out.println();
                 BoardPrinter.printSingle("YOUR BOARD", playerBoard, true);
                 System.out.printf("Placing: %s (size %d)%n", SHIP_NAMES[id], SHIP_SIZES[id]);
 
-                System.out.print("Starting coordinate (e.g. A1, or A1 H to give the direction too; auto places the rest): ");
+                System.out.print("Starting coordinate (e.g. A1, or A1 H to give the direction too; auto places the rest"
+                        + (id > 0 ? ", undo takes back the " + SHIP_NAMES[id - 1] : "") + "): ");
                 String line = sc.nextLine().trim();
+                // a ship put in the wrong place used to stay there for the whole match
+                if (line.equalsIgnoreCase("undo")) {
+                    if (id == 0) { System.out.println("No ship placed yet."); continue; }
+                    id--;
+                    playerFleet.remove(id);
+                    System.out.println("Took back the " + SHIP_NAMES[id] + ".");
+                    log.add("Player took back the " + SHIP_NAMES[id]);
+                    continue;
+                }
                 // the big ships are the ones worth thinking about; the small ones can go anywhere
                 if (line.equalsIgnoreCase("auto")) {
                     playerFleet.placeRestRandom(rng, id);
@@ -127,6 +138,7 @@ public class Game {
                 log.add("Player placed " + SHIP_NAMES[id] + " at " + CoordParser.format(rc[0], rc[1]));
                 placed = true;
             }
+            id++;
         }
     }
 
