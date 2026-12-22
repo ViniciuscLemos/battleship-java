@@ -34,6 +34,7 @@ public class BattleshipTest {
         testHardCpuOnTheSameBoard();
         testHowCloseALossWas();
         testAutoPlacesTheRest();
+        testStatsSayWhenEachShipSank();
         testUndoPlacement();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
@@ -394,6 +395,48 @@ public class BattleshipTest {
         assertEquals("says how many", true, text.contains("The other 4 ship(s) placed automatically."));
         assertEquals("no question after auto", 2, text.split("Placing: ", -1).length - 1);
         assertEquals("the match went on", true, text.contains("You gave up."));
+    }
+
+    static void testStatsSayWhenEachShipSank() {
+        // shoots every cell in order, against a CPU that does the same from the other corner
+        StringBuilder typed = new StringBuilder("\n");
+        for (int r = 0; r < Board.SIZE; r++)
+            for (int c = 0; c < Board.SIZE; c++) typed.append(CoordParser.format(r, c)).append('\n');
+        battleship.cpu.CpuStrategy backwards = new battleship.cpu.CpuStrategy() {
+            private int next = Board.SIZE * Board.SIZE;
+            public int[] chooseTarget() { next--; return new int[]{next / Board.SIZE, next % Board.SIZE}; }
+            public void registerResult(int row, int col, ShotResult result) { }
+        };
+        java.io.PrintStream before = System.out;
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try {
+            System.setOut(new java.io.PrintStream(out, true, java.nio.charset.StandardCharsets.UTF_8));
+            new Game(new java.util.Scanner(typed + "\n\n"), new java.util.Random(7), backwards).run();
+        } finally {
+            System.setOut(before);
+        }
+        String text = out.toString(java.nio.charset.StandardCharsets.UTF_8);
+        checkSunkLine("you", text, "You sank: ", "> SUNK: ", "You:  ");
+        checkSunkLine("cpu", text, "CPU sank: ", "\nCPU: SUNK: ", "CPU:  ");
+    }
+
+    /** The line lists as many ships as were announced, in order, none after the last shot. */
+    private static void checkSunkLine(String who, String text, String line, String announced, String stats) {
+        text = text.replace("\r", "");
+        String[] news = text.split(announced, -1);
+        int at = text.indexOf(line);
+        assertTrue(who + ": the line is there", at >= 0);
+        String[] listed = text.substring(at + line.length(), text.indexOf('\n', at)).split(", ");
+        assertEquals(who + ": every ship announced", news.length - 1, listed.length);
+        int total = Integer.parseInt(text.substring(text.lastIndexOf(stats) + stats.length()).split(" ")[0]);
+        int last = 0;
+        for (int i = 0; i < listed.length; i++) {
+            String name = news[i + 1].substring(0, news[i + 1].indexOf(" at "));
+            assertTrue(who + ": " + listed[i], listed[i].startsWith(name + " (shot "));
+            int shot = Integer.parseInt(listed[i].replaceAll("\\D", ""));
+            assertTrue(who + ": later than the one before", shot > last && shot <= total);
+            last = shot;
+        }
     }
 
     static void testUndoPlacement() {

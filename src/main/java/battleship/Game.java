@@ -7,6 +7,8 @@ import battleship.engine.GameLog;
 import battleship.model.*;
 import battleship.ui.BoardPrinter;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.Scanner;
@@ -41,6 +43,8 @@ public class Game {
     private int hints;
     // how many shots the hard CPU takes on the enemy board, to compare at the end
     private int hardCpuShots;
+    // "Destroyer (shot 12)" for each ship sunk, in order, for the stats
+    private final List<String> playerSunk = new ArrayList<>(), cpuSunk = new ArrayList<>();
 
     public Game(Scanner sc, Random rng, CpuStrategy cpuStrategy) {
         this.sc          = sc;
@@ -250,7 +254,9 @@ public class Game {
             playerStreak = 0;
         }
 
-        String msg = formatResult(result, cpuFleet.shipNameAt(rc[0], rc[1]));
+        String ship = cpuFleet.shipNameAt(rc[0], rc[1]);
+        if (result == ShotResult.SUNK) playerSunk.add(ship + " (shot " + playerShots + ")");
+        String msg = formatResult(result, ship);
         System.out.println(msg + " at " + CoordParser.format(rc[0], rc[1]));
         log.add("Player: " + msg + " at " + CoordParser.format(rc[0], rc[1]));
         return true;
@@ -271,7 +277,9 @@ public class Game {
             cpuStreak = 0;
         }
 
-        String msg = formatResult(result, playerFleet.shipNameAt(target[0], target[1]));
+        String ship = playerFleet.shipNameAt(target[0], target[1]);
+        if (result == ShotResult.SUNK) cpuSunk.add(ship + " (shot " + cpuShots + ")");
+        String msg = formatResult(result, ship);
         System.out.println("CPU: " + msg + " at " + CoordParser.format(target[0], target[1]));
         log.add("CPU: " + msg + " at " + CoordParser.format(target[0], target[1]));
     }
@@ -296,6 +304,8 @@ public class Game {
                 playerShots, playerHits, percent(playerHits, playerShots), playerBestStreak);
         System.out.printf("CPU:  %d shots, %d hits (%s), best streak %d%n",
                 cpuShots, cpuHits, percent(cpuHits, cpuShots), cpuBestStreak);
+        if (!playerSunk.isEmpty()) System.out.println("You sank: " + String.join(", ", playerSunk));
+        if (!cpuSunk.isEmpty())    System.out.println("CPU sank: " + String.join(", ", cpuSunk));
         if (hints > 0) System.out.println("Hints used: " + hints);
         if (cpuFleet.allSunk()) System.out.println(parLine(playerShots, hardCpuShots));
     }
