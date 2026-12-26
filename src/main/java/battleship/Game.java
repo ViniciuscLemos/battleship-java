@@ -46,6 +46,9 @@ public class Game {
     // "Destroyer (shot 12)" for each ship sunk, in order, for the stats
     private final List<String> playerSunk = new ArrayList<>(), cpuSunk = new ArrayList<>();
 
+    // the last hit on a ship still afloat, where "right" and the others start from
+    private int[] lastHit;
+
     public Game(Scanner sc, Random rng, CpuStrategy cpuStrategy) {
         this.sc          = sc;
         this.rng         = rng;
@@ -208,6 +211,8 @@ public class Game {
     private boolean doPlayerTurn() {
         System.out.println("\n--- Your turn ---");
         System.out.println("Type the coordinate to shoot (e.g. B7), or: 2/log) Show log   3/board) Show your board   4/hint) Best cell   quit) Give up");
+        if (lastHit != null) System.out.println("Or up, down, left, right: the next cell that way from your hit at "
+                + CoordParser.format(lastHit[0], lastHit[1]));
         System.out.print("> ");
         String opt = sc.nextLine().trim();
         // the words work too, nobody remembers which number was the log
@@ -231,7 +236,14 @@ public class Game {
         }
 
         // you can shoot by typing the coordinate right away; the "1" from the old menu still works
-        int[] rc = CoordParser.parse(opt);
+        int[] step = CoordParser.parseStep(opt);
+        if (step != null && lastHit == null) {
+            System.out.println("No ship to follow yet, hit one first."); return false;
+        }
+        int[] rc = step == null ? CoordParser.parse(opt) : nextCell(playerShotsBoard, lastHit, step);
+        if (step != null && rc == null) {
+            System.out.println("Nothing left to shoot that way."); return false;
+        }
         if (rc == null && "1".equals(opt)) {
             System.out.print("Coordinate to shoot (e.g. B7): ");
             rc = CoordParser.parse(sc.nextLine());
@@ -255,11 +267,27 @@ public class Game {
         }
 
         String ship = cpuFleet.shipNameAt(rc[0], rc[1]);
+        // a miss keeps the last hit: the ship is still there, just not on that side
+        if (result == ShotResult.HIT) lastHit = rc;
+        if (result == ShotResult.SUNK) lastHit = null;
         if (result == ShotResult.SUNK) playerSunk.add(ship + " (shot " + playerShots + ")");
         String msg = formatResult(result, ship);
         System.out.println(msg + " at " + CoordParser.format(rc[0], rc[1]));
         log.add("Player: " + msg + " at " + CoordParser.format(rc[0], rc[1]));
         return true;
+    }
+
+    /**
+     * Walks from a hit in one direction, over the hits already there, to the first cell not
+     * shot yet. {@code null} when it runs into a miss or the edge: the ship doesn't go on there.
+     */
+    static int[] nextCell(Board shots, int[] from, int[] step) {
+        int r = from[0], c = from[1];
+        while (shots.inBounds(r, c) && shots.get(r, c) == Board.Cell.HIT) {
+            r += step[0];
+            c += step[1];
+        }
+        return shots.inBounds(r, c) && shots.get(r, c) == Board.Cell.EMPTY ? new int[]{r, c} : null;
     }
 
     private void doCpuTurn() {

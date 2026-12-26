@@ -36,6 +36,7 @@ public class BattleshipTest {
         testAutoPlacesTheRest();
         testStatsSayWhenEachShipSank();
         testUndoPlacement();
+        testShootingNextToAHit();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -437,6 +438,52 @@ public class BattleshipTest {
             assertTrue(who + ": later than the one before", shot > last && shot <= total);
             last = shot;
         }
+    }
+
+    static void testShootingNextToAHit() {
+        assertArrayEquals("up is a row less", new int[]{-1, 0}, CoordParser.parseStep(" UP "));
+        assertNull("sideways", CoordParser.parseStep("sideways"));
+
+        Board shots = new Board();
+        shots.set(4, 4, Board.Cell.HIT);
+        shots.set(4, 5, Board.Cell.HIT);
+        shots.set(3, 4, Board.Cell.MISS);
+        int[] hit = {4, 4};
+        assertArrayEquals("right skips the hit", new int[]{4, 6}, Game.nextCell(shots, hit, new int[]{0, 1}));
+        assertArrayEquals("left", new int[]{4, 3}, Game.nextCell(shots, hit, new int[]{0, -1}));
+        assertNull("a miss above", Game.nextCell(shots, hit, new int[]{-1, 0}));
+        shots.set(0, 0, Board.Cell.HIT);
+        assertNull("the edge", Game.nextCell(shots, new int[]{0, 0}, new int[]{0, -1}));
+
+        // the same seed places the same ships, so the test knows where the enemy carrier is
+        java.util.Random same = new java.util.Random(7);
+        new Fleet(new Board(), classicShips()).placeAllRandom(same);
+        Fleet enemy = new Fleet(new Board(), classicShips());
+        enemy.placeAllRandom(same);
+        int row = -1, col = -1;
+        for (int r = 9; r >= 0; r--)
+            for (int c = 9; c >= 0; c--)
+                if ("Carrier".equals(enemy.shipNameAt(r, c))) { row = r; col = c; }
+        boolean across = col < 9 && "Carrier".equals(enemy.shipNameAt(row, col + 1));
+        String way = across ? "right" : "down";
+
+        // before any hit there's nothing to follow; then one coordinate and four words sink it
+        String typed = "n\n" + way + "\n" + CoordParser.format(row, col) + "\n" + (way + "\n").repeat(4)
+                + way + "\nquit\ny\n\n";
+        java.io.PrintStream before = System.out;
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try {
+            System.setOut(new java.io.PrintStream(out, true, java.nio.charset.StandardCharsets.UTF_8));
+            java.util.Random rng = new java.util.Random(7);
+            new Game(new java.util.Scanner(typed), rng, new battleship.cpu.HuntTargetStrategy(rng)).run();
+        } finally {
+            System.setOut(before);
+        }
+        String text = out.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue("carrier sunk in five shots", text.contains("You sank: Carrier (shot 5)"));
+        assertTrue("says from where", text.contains("from your hit at " + CoordParser.format(row, col)));
+        // once before the first hit and once after the ship went down
+        assertEquals("nothing to follow", 2, text.split("No ship to follow yet", -1).length - 1);
     }
 
     static void testUndoPlacement() {

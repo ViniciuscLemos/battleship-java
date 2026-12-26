@@ -62,6 +62,22 @@ public final class CoordParser {
     }
 
     /**
+     * Reads "up", "down", "left" or "right", any case.
+     *
+     * @return {@code int[]{row step, col step}}, or {@code null} if it's none of them
+     */
+    public static int[] parseStep(String input) {
+        if (input == null) return null;
+        return switch (input.trim().toLowerCase(Locale.ROOT)) {
+            case "up"    -> new int[]{-1, 0};
+            case "down"  -> new int[]{1, 0};
+            case "left"  -> new int[]{0, -1};
+            case "right" -> new int[]{0, 1};
+            default      -> null;
+        };
+    }
+
+    /**
      * Converts internal indexes back to the user's notation.
      *
      * @param row 0-based row
