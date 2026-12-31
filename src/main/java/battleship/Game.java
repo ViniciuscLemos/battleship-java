@@ -21,6 +21,8 @@ public class Game {
     };
     private static final int[] SHIP_SIZES = {5, 4, 3, 3, 2};
 
+    // one shot per ship still afloat each turn, instead of always one
+    private final boolean     salvo;
     private final Scanner     sc;
     private final Random      rng;
     private final CpuStrategy cpuStrategy;
@@ -50,6 +52,11 @@ public class Game {
     private int[] lastHit;
 
     public Game(Scanner sc, Random rng, CpuStrategy cpuStrategy) {
+        this(sc, rng, cpuStrategy, false);
+    }
+
+    public Game(Scanner sc, Random rng, CpuStrategy cpuStrategy, boolean salvo) {
+        this.salvo       = salvo;
         this.sc          = sc;
         this.rng         = rng;
         this.cpuStrategy = cpuStrategy;
@@ -151,6 +158,7 @@ public class Game {
 
     private void playLoop() {
         boolean playerTurn = true;
+        int salvoSize = shotsPerTurn(playerFleet), fired = 0;
         // the boards are shown once per round, before the player's shot. An invalid
         // coordinate or opening the log doesn't print everything again
         boolean showBoards = true;
@@ -183,15 +191,23 @@ public class Game {
 
             if (playerTurn) {
                 if (showBoards) printStatus();
-                boolean used = doPlayerTurn();
-                playerTurn = !used; // turn used up, switch
+                boolean used = doPlayerTurn(fired + 1, salvoSize);
+                if (used) fired++;
+                playerTurn = fired < salvoSize; // turn used up, switch
                 showBoards = false;
             } else {
-                doCpuTurn();
+                // counted now: the ships the player just sank don't shoot back
+                doCpuTurn(shotsPerTurn(cpuFleet));
                 playerTurn = true;
+                salvoSize = shotsPerTurn(playerFleet);
+                fired = 0;
                 showBoards = true;
             }
         }
+    }
+
+    private int shotsPerTurn(Fleet fleet) {
+        return salvo ? fleet.shipsAlive() : 1;
     }
 
     private void printStatus() {
@@ -203,13 +219,15 @@ public class Game {
     }
 
     /**
-     * Handles the player's turn.
+     * Handles one shot of the player's turn.
      *
-     * @return {@code true} if a shot was fired (turn used up),
+     * @param shot which shot of the turn this is, from 1
+     * @param of   how many shots the turn has (always 1 outside salvo)
+     * @return {@code true} if a shot was fired,
      *         {@code false} if the player picked another action (log, board)
      */
-    private boolean doPlayerTurn() {
-        System.out.println("\n--- Your turn ---");
+    private boolean doPlayerTurn(int shot, int of) {
+        System.out.println(salvo ? "\n--- Your turn: shot " + shot + " of " + of + " ---" : "\n--- Your turn ---");
         System.out.println("Type the coordinate to shoot (e.g. B7), or: 2/log) Show log   3/board) Show your board   4/hint) Best cell   quit) Give up");
         if (lastHit != null) System.out.println("Or up, down, left, right: the next cell that way from your hit at "
                 + CoordParser.format(lastHit[0], lastHit[1]));
@@ -290,8 +308,12 @@ public class Game {
         return shots.inBounds(r, c) && shots.get(r, c) == Board.Cell.EMPTY ? new int[]{r, c} : null;
     }
 
-    private void doCpuTurn() {
-        System.out.println("\n--- CPU turn ---");
+    private void doCpuTurn(int shots) {
+        System.out.println(salvo ? "\n--- CPU turn: " + shots + (shots == 1 ? " shot ---" : " shots ---") : "\n--- CPU turn ---");
+        for (int i = 0; i < shots && !playerFleet.allSunk(); i++) cpuShot();
+    }
+
+    private void cpuShot() {
         int[] target = cpuStrategy.chooseTarget();
         if (target == null) return;
 

@@ -32,15 +32,18 @@ public class Main {
         // the fewest shots it took to win, while the program is open
         Integer best = null;
         try {
+            System.out.println("Add \"salvo\" (like 2 salvo) to fire one shot per ship you still have afloat, every turn. So does the CPU.");
             System.out.print("Difficulty: 1) Easy  2) Normal  3) Hard (default 2): ");
-            String level = sc.nextLine().trim();
+            String answer = sc.nextLine().trim().toLowerCase(Locale.ROOT);
+            boolean salvo = answer.endsWith("salvo");
+            String level = salvo ? answer.substring(0, answer.length() - "salvo".length()).trim() : answer;
             do {
                 CpuStrategy cpu = switch (level) {
                     case "1" -> new RandomStrategy(rng);
                     case "3" -> new ProbabilityStrategy(rng);
                     default -> new HuntTargetStrategy(rng);
                 };
-                Game game = new Game(sc, rng, cpu);
+                Game game = new Game(sc, rng, cpu, salvo);
                 if (game.run()) {
                     wins++;
                     System.out.println(bestLine(best, game.playerShots()));

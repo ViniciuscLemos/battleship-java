@@ -37,6 +37,7 @@ public class BattleshipTest {
         testStatsSayWhenEachShipSank();
         testUndoPlacement();
         testShootingNextToAHit();
+        testSalvo();
 
         System.out.printf("%nResult: %d passed, %d failed.%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -484,6 +485,41 @@ public class BattleshipTest {
         assertTrue("says from where", text.contains("from your hit at " + CoordParser.format(row, col)));
         // once before the first hit and once after the ship went down
         assertEquals("nothing to follow", 2, text.split("No ship to follow yet", -1).length - 1);
+    }
+
+    static void testSalvo() {
+        // the same seed places the same ships, so the test knows where the destroyer is
+        java.util.Random same = new java.util.Random(7);
+        new Fleet(new Board(), classicShips()).placeAllRandom(same);
+        Fleet enemy = new Fleet(new Board(), classicShips());
+        enemy.placeAllRandom(same);
+        java.util.List<String> destroyer = new java.util.ArrayList<>(), water = new java.util.ArrayList<>();
+        for (int r = 0; r < Board.SIZE; r++)
+            for (int c = 0; c < Board.SIZE; c++) {
+                String ship = enemy.shipNameAt(r, c);
+                if ("Destroyer".equals(ship)) destroyer.add(CoordParser.format(r, c));
+                else if (ship == null) water.add(CoordParser.format(r, c));
+            }
+
+        // two shots sink the destroyer, a repeated cell and a hint don't use up a shot, three
+        // more finish the turn, and the CPU answers with the four ships it has left
+        String typed = "n\n" + String.join("\n", destroyer) + "\n" + destroyer.get(0) + "\nhint\n"
+                + String.join("\n", water.subList(0, 3)) + "\nquit\ny\n\n";
+        java.io.PrintStream before = System.out;
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try {
+            System.setOut(new java.io.PrintStream(out, true, java.nio.charset.StandardCharsets.UTF_8));
+            java.util.Random rng = new java.util.Random(7);
+            new Game(new java.util.Scanner(typed), rng, new battleship.cpu.HuntTargetStrategy(rng), true).run();
+        } finally {
+            System.setOut(before);
+        }
+        String text = out.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue("five ships, five shots", text.contains("Your turn: shot 1 of 5"));
+        assertEquals("still the third shot after a repeat and a hint", 3, text.split("shot 3 of 5", -1).length - 1);
+        assertTrue("the sunk ship doesn't shoot back", text.contains("CPU turn: 4 shots"));
+        assertTrue("both sides counted", text.contains("You:  5 shots, 2 hits") && text.contains("CPU:  4 shots"));
+        assertEquals("one CPU turn", 1, text.split("CPU turn", -1).length - 1);
     }
 
     static void testUndoPlacement() {
